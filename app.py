@@ -168,6 +168,21 @@ def serve_file(download_id):
     return send_file(file_path, as_attachment=True, download_name=files[0])
 
 
+@app.route("/privacy")
+def privacy():
+    return render_template("privacy.html")
+
+
+@app.route("/about")
+def about():
+    return render_template("about.html")
+
+
+@app.route("/contact")
+def contact():
+    return render_template("contact.html")
+
+
 @app.route("/api/proxy-thumb")
 def proxy_thumb():
     """Proxy thumbnail images to avoid CORS/hotlinking issues."""
