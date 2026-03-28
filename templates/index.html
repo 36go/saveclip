@@ -6,44 +6,91 @@
     <title>SaveClip - Free Video Downloader | Instagram, TikTok, YouTube</title>
     <meta name="description" content="Download videos from Instagram, TikTok, YouTube, Twitter and 1000+ sites for free. High quality, fast, no registration required.">
     <meta name="keywords" content="video downloader, instagram downloader, tiktok downloader, youtube downloader, free video download">
+    <meta name="theme-color" content="#6C5CE7">
+    <meta property="og:title" content="SaveClip - Free Video Downloader">
+    <meta property="og:description" content="Download videos from Instagram, TikTok, YouTube and 1000+ sites for free.">
+    <meta property="og:type" content="website">
+
+    <!-- Favicon SVG -->
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%236C5CE7'/%3E%3Cstop offset='100%25' stop-color='%2300D2D3'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='100' height='100' rx='20' fill='url(%23g)'/%3E%3Cpath d='M50 25 L50 60 M50 60 L35 48 M50 60 L65 48' stroke='white' stroke-width='7' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3Cline x1='30' y1='72' x2='70' y2='72' stroke='white' stroke-width='7' stroke-linecap='round'/%3E%3C/svg%3E">
+
     <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
 
         :root {
             --primary: #6C5CE7;
             --primary-dark: #5A4BD1;
+            --primary-light: #A29BFE;
             --accent: #00D2D3;
-            --bg: #0F0F1A;
-            --bg2: #1A1A2E;
-            --bg3: #16213E;
-            --text: #EAEAEA;
-            --text2: #A0A0B0;
+            --accent-dark: #00B8B9;
+            --bg: #0A0A14;
+            --bg2: #141425;
+            --bg3: #1C1C35;
+            --bg4: #252545;
+            --text: #F0F0F5;
+            --text2: #8888A0;
+            --text3: #5555700;
             --success: #00E676;
             --error: #FF5252;
-            --glow: rgba(108, 92, 231, 0.3);
+            --warning: #FFD740;
+            --glow: rgba(108, 92, 231, 0.4);
+            --glow-accent: rgba(0, 210, 211, 0.3);
         }
 
         body {
-            font-family: 'Inter', sans-serif;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
             background: var(--bg);
             color: var(--text);
             min-height: 100vh;
             overflow-x: hidden;
         }
 
-        /* Animated background */
+        /* Animated background particles */
         body::before {
             content: '';
             position: fixed;
             top: 0; left: 0;
             width: 100%; height: 100%;
             background:
-                radial-gradient(ellipse at 20% 50%, rgba(108, 92, 231, 0.08) 0%, transparent 50%),
-                radial-gradient(ellipse at 80% 20%, rgba(0, 210, 211, 0.06) 0%, transparent 50%),
-                radial-gradient(ellipse at 50% 80%, rgba(108, 92, 231, 0.05) 0%, transparent 50%);
+                radial-gradient(ellipse at 15% 30%, rgba(108, 92, 231, 0.12) 0%, transparent 50%),
+                radial-gradient(ellipse at 85% 20%, rgba(0, 210, 211, 0.08) 0%, transparent 50%),
+                radial-gradient(ellipse at 50% 80%, rgba(108, 92, 231, 0.06) 0%, transparent 50%),
+                radial-gradient(ellipse at 80% 70%, rgba(0, 210, 211, 0.04) 0%, transparent 40%);
             z-index: -1;
+            animation: bgPulse 8s ease-in-out infinite alternate;
+        }
+
+        @keyframes bgPulse {
+            0% { opacity: 0.8; }
+            100% { opacity: 1.2; }
+        }
+
+        /* Floating particles */
+        .particles {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            pointer-events: none;
+            z-index: -1;
+            overflow: hidden;
+        }
+
+        .particle {
+            position: absolute;
+            width: 3px; height: 3px;
+            background: var(--primary-light);
+            border-radius: 50%;
+            opacity: 0.3;
+            animation: float linear infinite;
+        }
+
+        @keyframes float {
+            0% { transform: translateY(100vh) rotate(0deg); opacity: 0; }
+            10% { opacity: 0.3; }
+            90% { opacity: 0.3; }
+            100% { transform: translateY(-100vh) rotate(720deg); opacity: 0; }
         }
 
         /* NAV */
@@ -51,84 +98,154 @@
             display: flex;
             justify-content: space-between;
             align-items: center;
-            padding: 20px 5%;
+            padding: 18px 5%;
             max-width: 1200px;
             margin: 0 auto;
+            position: relative;
         }
 
         .logo {
-            font-size: 1.6rem;
-            font-weight: 800;
+            font-size: 1.7rem;
+            font-weight: 900;
             background: linear-gradient(135deg, var(--primary), var(--accent));
             -webkit-background-clip: text;
             -webkit-text-fill-color: transparent;
-            letter-spacing: -0.5px;
+            letter-spacing: -1px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
         }
 
-        .nav-links { display: flex; gap: 25px; list-style: none; }
+        .logo-icon {
+            width: 32px; height: 32px;
+            background: linear-gradient(135deg, var(--primary), var(--accent));
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .logo-icon svg {
+            width: 20px; height: 20px;
+        }
+
+        .nav-links { display: flex; gap: 28px; list-style: none; }
         .nav-links a {
             color: var(--text2);
             text-decoration: none;
-            font-size: 0.9rem;
+            font-size: 0.88rem;
+            font-weight: 500;
             transition: color 0.3s;
+            position: relative;
         }
         .nav-links a:hover { color: var(--text); }
+        .nav-links a::after {
+            content: '';
+            position: absolute;
+            bottom: -4px; left: 0;
+            width: 0; height: 2px;
+            background: linear-gradient(90deg, var(--primary), var(--accent));
+            border-radius: 1px;
+            transition: width 0.3s;
+        }
+        .nav-links a:hover::after { width: 100%; }
 
         /* HERO */
         .hero {
             text-align: center;
-            padding: 80px 20px 40px;
+            padding: 70px 20px 30px;
             max-width: 800px;
             margin: 0 auto;
         }
 
+        .hero-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 18px;
+            background: rgba(108, 92, 231, 0.15);
+            border: 1px solid rgba(108, 92, 231, 0.25);
+            border-radius: 50px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: var(--primary-light);
+            margin-bottom: 24px;
+            animation: badgePulse 2s ease-in-out infinite;
+        }
+
+        @keyframes badgePulse {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(108, 92, 231, 0.2); }
+            50% { box-shadow: 0 0 0 8px rgba(108, 92, 231, 0); }
+        }
+
+        .hero-badge .pulse-dot {
+            width: 8px; height: 8px;
+            background: var(--success);
+            border-radius: 50%;
+            animation: pulse 1.5s ease-in-out infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.5; transform: scale(0.8); }
+        }
+
         .hero h1 {
-            font-size: 3rem;
-            font-weight: 800;
-            line-height: 1.15;
-            margin-bottom: 16px;
-            background: linear-gradient(135deg, #fff, #ccc);
+            font-size: 3.2rem;
+            font-weight: 900;
+            line-height: 1.1;
+            margin-bottom: 18px;
+            letter-spacing: -1.5px;
+        }
+
+        .hero h1 .white {
+            background: linear-gradient(180deg, #fff 0%, #ccc 100%);
             -webkit-background-clip: text;
             -webkit-text-fill-color: transparent;
         }
 
-        .hero h1 span {
-            background: linear-gradient(135deg, var(--primary), var(--accent));
+        .hero h1 .gradient {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--accent) 100%);
             -webkit-background-clip: text;
             -webkit-text-fill-color: transparent;
         }
 
         .hero p {
-            font-size: 1.1rem;
+            font-size: 1.05rem;
             color: var(--text2);
             margin-bottom: 40px;
-            line-height: 1.6;
+            line-height: 1.7;
+            max-width: 550px;
+            margin-left: auto;
+            margin-right: auto;
         }
 
         /* SEARCH BOX */
         .search-container {
             max-width: 650px;
-            margin: 0 auto 20px;
+            margin: 0 auto 24px;
             position: relative;
         }
 
         .search-box {
             display: flex;
             background: var(--bg2);
-            border: 2px solid rgba(108, 92, 231, 0.3);
-            border-radius: 16px;
+            border: 2px solid rgba(108, 92, 231, 0.2);
+            border-radius: 18px;
             overflow: hidden;
-            transition: border-color 0.3s, box-shadow 0.3s;
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 0 4px 30px rgba(0, 0, 0, 0.3);
         }
 
         .search-box:focus-within {
             border-color: var(--primary);
-            box-shadow: 0 0 30px var(--glow);
+            box-shadow: 0 0 40px var(--glow), 0 4px 30px rgba(0, 0, 0, 0.3);
+            transform: translateY(-2px);
         }
 
         .search-box input {
             flex: 1;
-            padding: 18px 24px;
+            padding: 20px 24px;
             background: transparent;
             border: none;
             color: var(--text);
@@ -137,29 +254,42 @@
             outline: none;
         }
 
-        .search-box input::placeholder { color: #555; }
+        .search-box input::placeholder { color: #444; }
 
         .search-box button {
-            padding: 18px 32px;
+            padding: 20px 36px;
             background: linear-gradient(135deg, var(--primary), var(--primary-dark));
             border: none;
             color: white;
-            font-size: 1rem;
-            font-weight: 600;
+            font-size: 0.95rem;
+            font-weight: 700;
             cursor: pointer;
-            transition: transform 0.2s, opacity 0.3s;
+            transition: all 0.3s;
             font-family: 'Inter', sans-serif;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            letter-spacing: 0.3px;
         }
 
-        .search-box button:hover { opacity: 0.9; }
+        .search-box button:hover { background: linear-gradient(135deg, var(--primary-dark), #4A3DB8); }
         .search-box button:active { transform: scale(0.97); }
         .search-box button:disabled { opacity: 0.5; cursor: not-allowed; }
+
+        .search-box button svg {
+            width: 18px; height: 18px;
+            fill: none;
+            stroke: currentColor;
+            stroke-width: 2.5;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
 
         /* SUPPORTED SITES */
         .sites-bar {
             display: flex;
             justify-content: center;
-            gap: 20px;
+            gap: 12px;
             flex-wrap: wrap;
             padding: 10px 20px;
             margin-bottom: 40px;
@@ -168,17 +298,25 @@
         .site-badge {
             display: flex;
             align-items: center;
-            gap: 6px;
-            padding: 6px 14px;
+            gap: 7px;
+            padding: 7px 16px;
             background: var(--bg2);
-            border-radius: 20px;
-            font-size: 0.8rem;
+            border-radius: 50px;
+            font-size: 0.78rem;
+            font-weight: 500;
             color: var(--text2);
-            border: 1px solid rgba(255,255,255,0.05);
+            border: 1px solid rgba(255,255,255,0.06);
+            transition: all 0.3s;
+        }
+
+        .site-badge:hover {
+            border-color: rgba(108, 92, 231, 0.3);
+            background: var(--bg3);
+            transform: translateY(-1px);
         }
 
         .site-badge .dot {
-            width: 8px; height: 8px;
+            width: 7px; height: 7px;
             border-radius: 50%;
             background: var(--success);
         }
@@ -194,36 +332,114 @@
             display: none;
             background: var(--bg2);
             border: 1px solid rgba(255,255,255,0.08);
-            border-radius: 16px;
+            border-radius: 20px;
             overflow: hidden;
-            animation: slideUp 0.4s ease;
+            animation: slideUp 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 0 8px 40px rgba(0, 0, 0, 0.4);
         }
 
         @keyframes slideUp {
-            from { opacity: 0; transform: translateY(20px); }
-            to { opacity: 1; transform: translateY(0); }
+            from { opacity: 0; transform: translateY(30px) scale(0.98); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
         }
 
         .result-card.show { display: block; }
+
+        /* Video Preview */
+        .video-preview {
+            position: relative;
+            width: 100%;
+            background: #000;
+            display: none;
+        }
+
+        .video-preview.show { display: block; }
+
+        .video-preview video {
+            width: 100%;
+            max-height: 360px;
+            display: block;
+        }
+
+        .video-preview .preview-overlay {
+            position: absolute;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(0,0,0,0.3);
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+
+        .video-preview .preview-overlay:hover {
+            background: rgba(0,0,0,0.15);
+        }
+
+        .video-preview .preview-overlay.hidden { display: none; }
+
+        .play-btn-overlay {
+            width: 70px; height: 70px;
+            background: rgba(108, 92, 231, 0.9);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            backdrop-filter: blur(10px);
+            transition: transform 0.3s, background 0.3s;
+        }
+
+        .play-btn-overlay:hover {
+            transform: scale(1.1);
+            background: rgba(108, 92, 231, 1);
+        }
+
+        .play-btn-overlay svg {
+            width: 28px; height: 28px;
+            fill: white;
+            margin-left: 4px;
+        }
+
+        /* Thumbnail fallback */
+        .thumb-preview {
+            position: relative;
+            width: 100%;
+            display: none;
+        }
+
+        .thumb-preview.show { display: block; }
+
+        .thumb-preview img {
+            width: 100%;
+            max-height: 360px;
+            object-fit: cover;
+            display: block;
+        }
 
         .result-header {
             display: flex;
             gap: 16px;
             padding: 20px;
+            align-items: flex-start;
         }
 
-        .result-thumb {
-            width: 160px;
-            height: 100px;
-            border-radius: 10px;
+        .result-thumb-small {
+            width: 80px;
+            height: 80px;
+            border-radius: 12px;
             object-fit: cover;
             background: var(--bg3);
+            flex-shrink: 0;
+            display: none;
         }
+
+        .result-thumb-small.show { display: block; }
 
         .result-info { flex: 1; }
         .result-info h3 {
-            font-size: 1rem;
-            font-weight: 600;
+            font-size: 1.05rem;
+            font-weight: 700;
             margin-bottom: 8px;
             line-height: 1.4;
             display: -webkit-box;
@@ -237,32 +453,62 @@
             gap: 16px;
             color: var(--text2);
             font-size: 0.8rem;
+            align-items: center;
+        }
+
+        .result-meta span {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .result-meta svg {
+            width: 14px; height: 14px;
+            fill: none;
+            stroke: currentColor;
+            stroke-width: 2;
+            stroke-linecap: round;
+            stroke-linejoin: round;
         }
 
         .quality-options {
             display: flex;
-            gap: 8px;
+            gap: 10px;
             padding: 0 20px 20px;
             flex-wrap: wrap;
         }
 
         .quality-btn {
-            padding: 10px 20px;
+            padding: 12px 22px;
             background: var(--bg3);
-            border: 1px solid rgba(255,255,255,0.1);
-            border-radius: 10px;
+            border: 1px solid rgba(255,255,255,0.08);
+            border-radius: 12px;
             color: var(--text);
             font-size: 0.85rem;
-            font-weight: 500;
+            font-weight: 600;
             cursor: pointer;
-            transition: all 0.2s;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
             font-family: 'Inter', sans-serif;
+            position: relative;
+            overflow: hidden;
         }
+
+        .quality-btn::before {
+            content: '';
+            position: absolute;
+            top: 0; left: -100%;
+            width: 100%; height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.1), transparent);
+            transition: left 0.5s;
+        }
+
+        .quality-btn:hover::before { left: 100%; }
 
         .quality-btn:hover {
             background: var(--primary);
             border-color: var(--primary);
-            transform: translateY(-2px);
+            transform: translateY(-3px);
+            box-shadow: 0 6px 20px rgba(108, 92, 231, 0.4);
         }
 
         .quality-btn.downloading {
@@ -273,31 +519,33 @@
 
         .quality-btn.audio-btn {
             background: rgba(0, 210, 211, 0.1);
-            border-color: rgba(0, 210, 211, 0.3);
+            border-color: rgba(0, 210, 211, 0.25);
         }
 
         .quality-btn.audio-btn:hover {
             background: var(--accent);
             border-color: var(--accent);
             color: #000;
+            box-shadow: 0 6px 20px var(--glow-accent);
         }
 
         /* LOADING */
         .loader {
             display: none;
             text-align: center;
-            padding: 30px;
+            padding: 40px;
         }
 
         .loader.show { display: block; }
 
         .spinner {
-            width: 40px; height: 40px;
+            width: 44px; height: 44px;
             border: 3px solid var(--bg3);
             border-top-color: var(--primary);
+            border-right-color: var(--accent);
             border-radius: 50%;
-            animation: spin 0.8s linear infinite;
-            margin: 0 auto 12px;
+            animation: spin 0.7s linear infinite;
+            margin: 0 auto 14px;
         }
 
         @keyframes spin { to { transform: rotate(360deg); } }
@@ -307,19 +555,26 @@
         /* ERROR */
         .error-msg {
             display: none;
-            background: rgba(255, 82, 82, 0.1);
-            border: 1px solid rgba(255, 82, 82, 0.3);
-            border-radius: 12px;
+            background: rgba(255, 82, 82, 0.08);
+            border: 1px solid rgba(255, 82, 82, 0.25);
+            border-radius: 14px;
             padding: 16px 20px;
             color: var(--error);
             font-size: 0.9rem;
             max-width: 650px;
-            margin: 10px auto;
+            margin: 12px auto;
+            animation: shake 0.4s ease;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            75% { transform: translateX(5px); }
         }
 
         .error-msg.show { display: block; }
 
-        /* DOWNLOAD PROGRESS */
+        /* DOWNLOAD STATUS */
         .download-status {
             display: none;
             text-align: center;
@@ -330,49 +585,80 @@
 
         .download-status.show { display: block; }
 
-        .download-status .success-icon {
-            font-size: 3rem;
-            margin-bottom: 10px;
-        }
-
         /* FEATURES */
         .features {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
             gap: 20px;
             max-width: 900px;
-            margin: 60px auto;
+            margin: 70px auto;
             padding: 0 20px;
+        }
+
+        .features-title {
+            text-align: center;
+            font-size: 2rem;
+            font-weight: 800;
+            margin-bottom: 10px;
+            letter-spacing: -0.5px;
+        }
+
+        .features-subtitle {
+            text-align: center;
+            color: var(--text2);
+            font-size: 0.95rem;
+            margin-bottom: 40px;
         }
 
         .feature {
             background: var(--bg2);
             border: 1px solid rgba(255,255,255,0.05);
-            border-radius: 16px;
-            padding: 28px;
-            transition: transform 0.3s, border-color 0.3s;
+            border-radius: 20px;
+            padding: 30px;
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            overflow: hidden;
         }
 
+        .feature::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0;
+            width: 100%; height: 2px;
+            background: linear-gradient(90deg, var(--primary), var(--accent));
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+
+        .feature:hover::before { opacity: 1; }
+
         .feature:hover {
-            transform: translateY(-4px);
-            border-color: rgba(108, 92, 231, 0.3);
+            transform: translateY(-6px);
+            border-color: rgba(108, 92, 231, 0.2);
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
         }
 
         .feature-icon {
-            font-size: 2rem;
-            margin-bottom: 14px;
+            width: 50px; height: 50px;
+            background: var(--bg3);
+            border-radius: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            margin-bottom: 16px;
         }
 
         .feature h3 {
-            font-size: 1rem;
-            font-weight: 600;
+            font-size: 1.05rem;
+            font-weight: 700;
             margin-bottom: 8px;
         }
 
         .feature p {
             color: var(--text2);
             font-size: 0.85rem;
-            line-height: 1.5;
+            line-height: 1.6;
         }
 
         /* HOW IT WORKS */
@@ -384,46 +670,148 @@
         }
 
         .how-it-works h2 {
-            font-size: 1.8rem;
-            margin-bottom: 40px;
+            font-size: 2rem;
+            font-weight: 800;
+            margin-bottom: 12px;
+            letter-spacing: -0.5px;
+        }
+
+        .how-subtitle {
+            color: var(--text2);
+            font-size: 0.95rem;
+            margin-bottom: 50px;
         }
 
         .steps {
             display: flex;
             justify-content: center;
-            gap: 40px;
+            gap: 30px;
             flex-wrap: wrap;
+            position: relative;
         }
 
         .step {
             flex: 1;
             min-width: 200px;
             max-width: 250px;
+            position: relative;
         }
 
         .step-number {
-            width: 50px; height: 50px;
+            width: 56px; height: 56px;
             background: linear-gradient(135deg, var(--primary), var(--accent));
-            border-radius: 50%;
+            border-radius: 16px;
             display: flex;
             align-items: center;
             justify-content: center;
-            font-size: 1.2rem;
-            font-weight: 700;
-            margin: 0 auto 16px;
+            font-size: 1.3rem;
+            font-weight: 800;
+            margin: 0 auto 18px;
+            box-shadow: 0 6px 25px rgba(108, 92, 231, 0.35);
         }
 
-        .step h3 { font-size: 1rem; margin-bottom: 8px; }
-        .step p { color: var(--text2); font-size: 0.85rem; line-height: 1.5; }
+        .step h3 { font-size: 1.05rem; font-weight: 700; margin-bottom: 8px; }
+        .step p { color: var(--text2); font-size: 0.85rem; line-height: 1.6; }
+
+        /* STATS BAR */
+        .stats-bar {
+            display: flex;
+            justify-content: center;
+            gap: 50px;
+            flex-wrap: wrap;
+            padding: 40px 20px;
+            max-width: 700px;
+            margin: 0 auto;
+        }
+
+        .stat {
+            text-align: center;
+        }
+
+        .stat-number {
+            font-size: 2rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, var(--primary), var(--accent));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .stat-label {
+            font-size: 0.8rem;
+            color: var(--text2);
+            margin-top: 4px;
+        }
 
         /* FOOTER */
         footer {
             text-align: center;
-            padding: 40px 20px;
+            padding: 40px 20px 30px;
             color: var(--text2);
             font-size: 0.8rem;
             border-top: 1px solid rgba(255,255,255,0.05);
             margin-top: 60px;
+        }
+
+        .footer-brand {
+            margin-bottom: 12px;
+        }
+
+        .footer-brand .logo {
+            font-size: 1.3rem;
+            display: inline-flex;
+            margin-bottom: 8px;
+        }
+
+        .footer-disclaimer {
+            font-size: 0.75rem;
+            color: #555;
+            margin-bottom: 20px;
+            max-width: 500px;
+            margin-left: auto;
+            margin-right: auto;
+            line-height: 1.5;
+        }
+
+        .footer-made {
+            font-size: 0.9rem;
+            color: var(--text2);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+        }
+
+        .footer-made a {
+            color: var(--primary-light);
+            text-decoration: none;
+            font-weight: 700;
+            transition: color 0.3s;
+        }
+
+        .footer-made a:hover {
+            color: var(--accent);
+        }
+
+        .footer-heart {
+            color: #FF6B6B;
+            font-size: 1rem;
+            animation: heartBeat 1.5s ease-in-out infinite;
+            display: inline-block;
+        }
+
+        @keyframes heartBeat {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.2); }
+        }
+
+        .footer-insta {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .footer-insta svg {
+            width: 16px; height: 16px;
         }
 
         /* AD PLACEHOLDER */
@@ -433,27 +821,53 @@
             padding: 20px;
             text-align: center;
             min-height: 90px;
-            /* Replace with actual AdSense code */
-            /* background: rgba(255,255,255,0.02);
-            border: 1px dashed rgba(255,255,255,0.1);
-            border-radius: 8px; */
         }
 
         /* RESPONSIVE */
         @media (max-width: 768px) {
-            .hero h1 { font-size: 2rem; }
-            .hero { padding: 50px 20px 30px; }
+            .hero h1 { font-size: 2.2rem; }
+            .hero { padding: 50px 20px 25px; }
             .result-header { flex-direction: column; }
-            .result-thumb { width: 100%; height: 180px; }
             .search-box { flex-direction: column; }
-            .search-box button { padding: 16px; }
+            .search-box button {
+                padding: 16px;
+                justify-content: center;
+            }
             .nav-links { display: none; }
+            .stats-bar { gap: 30px; }
+            .stat-number { font-size: 1.5rem; }
+            .features { grid-template-columns: 1fr; }
+        }
+
+        /* Smooth scrollbar */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: var(--bg); }
+        ::-webkit-scrollbar-thumb {
+            background: var(--bg3);
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover { background: var(--bg4); }
+
+        /* Selection */
+        ::selection {
+            background: rgba(108, 92, 231, 0.3);
+            color: var(--text);
         }
     </style>
 </head>
 <body>
+    <!-- Floating Particles -->
+    <div class="particles" id="particles"></div>
+
     <nav>
-        <div class="logo">SaveClip</div>
+        <div class="logo">
+            <div class="logo-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 5v10M12 15l-4-4M12 15l4-4M6 19h12"/>
+                </svg>
+            </div>
+            SaveClip
+        </div>
         <ul class="nav-links">
             <li><a href="#features">Features</a></li>
             <li><a href="#how">How It Works</a></li>
@@ -462,13 +876,20 @@
     </nav>
 
     <section class="hero">
-        <h1>Download Videos in <span>Highest Quality</span></h1>
+        <div class="hero-badge">
+            <span class="pulse-dot"></span>
+            Free & Unlimited Downloads
+        </div>
+        <h1><span class="white">Download Videos in</span><br><span class="gradient">Highest Quality</span></h1>
         <p>Paste any video link from Instagram, TikTok, YouTube, Twitter and 1000+ sites. Free, fast, no registration needed.</p>
 
         <div class="search-container">
             <div class="search-box">
                 <input type="text" id="urlInput" placeholder="Paste video link here..." autocomplete="off">
-                <button id="downloadBtn" onclick="fetchVideo()">Download</button>
+                <button id="downloadBtn" onclick="fetchVideo()">
+                    <svg viewBox="0 0 24 24"><path d="M12 5v10M12 15l-4-4M12 15l4-4"/><line x1="6" y1="19" x2="18" y2="19"/></svg>
+                    Download
+                </button>
             </div>
         </div>
 
@@ -483,10 +904,8 @@
         </div>
     </section>
 
-    <!-- AD SPACE - Replace with Google AdSense -->
-    <div class="ad-space" id="ad-top">
-        <!-- <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js"></script> -->
-    </div>
+    <!-- AD SPACE -->
+    <div class="ad-space" id="ad-top"></div>
 
     <div class="loader" id="loader">
         <div class="spinner"></div>
@@ -497,13 +916,32 @@
 
     <div class="result-container">
         <div class="result-card" id="resultCard">
+            <!-- Video Preview Area -->
+            <div class="video-preview" id="videoPreview">
+                <video id="previewVideo" preload="metadata" playsinline></video>
+                <div class="preview-overlay" id="previewOverlay" onclick="togglePreviewPlay()">
+                    <div class="play-btn-overlay">
+                        <svg viewBox="0 0 24 24"><polygon points="8,5 20,12 8,19"/></svg>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Thumbnail fallback -->
+            <div class="thumb-preview" id="thumbPreview">
+                <img id="resultThumbLarge" src="" alt="Video thumbnail">
+            </div>
+
             <div class="result-header">
-                <img class="result-thumb" id="resultThumb" src="" alt="thumbnail">
+                <img class="result-thumb-small" id="resultThumbSmall" src="" alt="">
                 <div class="result-info">
                     <h3 id="resultTitle"></h3>
                     <div class="result-meta">
-                        <span id="resultDuration"></span>
-                        <span id="resultUploader"></span>
+                        <span id="resultDuration">
+                            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12,6 12,12 16,14"/></svg>
+                        </span>
+                        <span id="resultUploader">
+                            <svg viewBox="0 0 24 24"><path d="M20,21v-2a4,4,0,0,0-4-4H8a4,4,0,0,0-4,4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                        </span>
                     </div>
                 </div>
             </div>
@@ -517,11 +955,30 @@
     </div>
 
     <!-- AD SPACE -->
-    <div class="ad-space" id="ad-middle">
-        <!-- AdSense code here -->
+    <div class="ad-space" id="ad-middle"></div>
+
+    <!-- STATS -->
+    <div class="stats-bar">
+        <div class="stat">
+            <div class="stat-number">1000+</div>
+            <div class="stat-label">Supported Sites</div>
+        </div>
+        <div class="stat">
+            <div class="stat-number">4K/8K</div>
+            <div class="stat-label">Max Quality</div>
+        </div>
+        <div class="stat">
+            <div class="stat-number">100%</div>
+            <div class="stat-label">Free Forever</div>
+        </div>
     </div>
 
-    <section class="features" id="features">
+    <div style="text-align:center; max-width:900px; margin:0 auto; padding:0 20px;">
+        <h2 class="features-title" id="features">Why Choose SaveClip?</h2>
+        <p class="features-subtitle">The most powerful free video downloader on the web</p>
+    </div>
+
+    <section class="features">
         <div class="feature">
             <div class="feature-icon">&#9889;</div>
             <h3>Lightning Fast</h3>
@@ -556,6 +1013,7 @@
 
     <section class="how-it-works" id="how">
         <h2>How It Works</h2>
+        <p class="how-subtitle">Three simple steps to download any video</p>
         <div class="steps">
             <div class="step">
                 <div class="step-number">1</div>
@@ -565,27 +1023,53 @@
             <div class="step">
                 <div class="step-number">2</div>
                 <h3>Paste & Click</h3>
-                <p>Paste the link in the box above and click Download</p>
+                <p>Paste the link in the box above and click the Download button</p>
             </div>
             <div class="step">
                 <div class="step-number">3</div>
                 <h3>Save Video</h3>
-                <p>Choose your quality and download the video to your device</p>
+                <p>Choose your preferred quality and save the video to your device</p>
             </div>
         </div>
     </section>
 
     <!-- AD SPACE -->
-    <div class="ad-space" id="ad-bottom">
-        <!-- AdSense code here -->
-    </div>
+    <div class="ad-space" id="ad-bottom"></div>
 
     <footer>
-        <p>SaveClip - Free Online Video Downloader</p>
-        <p style="margin-top: 8px;">We do not host any videos. All videos are downloaded directly from their respective platforms.</p>
+        <div class="footer-brand">
+            <div class="logo">SaveClip</div>
+        </div>
+        <p class="footer-disclaimer">We do not host any videos. All videos are downloaded directly from their respective platforms.</p>
+        <div class="footer-made">
+            made with <span class="footer-heart">&hearts;</span> by
+            <a href="https://instagram.com/pj.cy" target="_blank" rel="noopener" class="footer-insta">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="2" y="2" width="20" height="20" rx="5" ry="5"/>
+                    <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/>
+                    <line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/>
+                </svg>
+                pj.cy
+            </a>
+        </div>
     </footer>
 
     <script>
+        // Create floating particles
+        (function() {
+            const container = document.getElementById('particles');
+            for (let i = 0; i < 20; i++) {
+                const p = document.createElement('div');
+                p.className = 'particle';
+                p.style.left = Math.random() * 100 + '%';
+                p.style.animationDuration = (15 + Math.random() * 25) + 's';
+                p.style.animationDelay = (Math.random() * 20) + 's';
+                p.style.width = (2 + Math.random() * 3) + 'px';
+                p.style.height = p.style.width;
+                container.appendChild(p);
+            }
+        })();
+
         const urlInput = document.getElementById('urlInput');
         const downloadBtn = document.getElementById('downloadBtn');
         const loader = document.getElementById('loader');
@@ -593,7 +1077,9 @@
         const resultCard = document.getElementById('resultCard');
         const downloadStatus = document.getElementById('downloadStatus');
 
-        // Enter key support
+        let currentVideoUrl = '';
+        let currentThumbnail = '';
+
         urlInput.addEventListener('keypress', (e) => {
             if (e.key === 'Enter') fetchVideo();
         });
@@ -606,9 +1092,23 @@
 
         function formatDuration(seconds) {
             if (!seconds) return '';
-            const m = Math.floor(seconds / 60);
+            const h = Math.floor(seconds / 3600);
+            const m = Math.floor((seconds % 3600) / 60);
             const s = seconds % 60;
+            if (h > 0) return `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
             return `${m}:${String(s).padStart(2, '0')}`;
+        }
+
+        function togglePreviewPlay() {
+            const video = document.getElementById('previewVideo');
+            const overlay = document.getElementById('previewOverlay');
+            if (video.paused) {
+                video.play();
+                overlay.classList.add('hidden');
+            } else {
+                video.pause();
+                overlay.classList.remove('hidden');
+            }
         }
 
         async function fetchVideo() {
@@ -616,15 +1116,18 @@
             if (!url) { showError('Please paste a video link'); return; }
             if (!url.startsWith('http')) { showError('Please enter a valid URL'); return; }
 
-            // Reset
             loader.classList.add('show');
             resultCard.classList.remove('show');
             errorMsg.classList.remove('show');
             downloadBtn.disabled = true;
-            downloadBtn.textContent = 'Loading...';
+            downloadBtn.innerHTML = '<svg viewBox="0 0 24 24" style="animation:spin 0.7s linear infinite"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2.5" stroke-dasharray="30 70"/></svg> Loading...';
+
+            // Reset preview areas
+            document.getElementById('videoPreview').classList.remove('show');
+            document.getElementById('thumbPreview').classList.remove('show');
+            document.getElementById('previewOverlay').classList.remove('hidden');
 
             try {
-                // Try to get info first
                 const resp = await fetch('/api/info', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
@@ -635,26 +1138,57 @@
                 loader.classList.remove('show');
 
                 if (data.error) {
-                    // If info fails, still allow direct download
                     showDirectDownload(url);
                     return;
                 }
 
-                // Show result card
-                document.getElementById('resultThumb').src = data.thumbnail || '';
+                currentVideoUrl = url;
+                currentThumbnail = data.thumbnail || '';
+
+                // Show thumbnail via proxy
+                if (currentThumbnail) {
+                    const proxyUrl = '/api/proxy-thumb?url=' + encodeURIComponent(currentThumbnail);
+                    const thumbLarge = document.getElementById('resultThumbLarge');
+                    thumbLarge.src = proxyUrl;
+                    thumbLarge.onerror = () => {
+                        document.getElementById('thumbPreview').classList.remove('show');
+                    };
+                    document.getElementById('thumbPreview').classList.add('show');
+
+                    // Also set small thumb
+                    const thumbSmall = document.getElementById('resultThumbSmall');
+                    thumbSmall.src = proxyUrl;
+                    thumbSmall.classList.remove('show'); // hide small when large is shown
+                } else {
+                    document.getElementById('thumbPreview').classList.remove('show');
+                }
+
                 document.getElementById('resultTitle').textContent = data.title || 'Video';
-                document.getElementById('resultDuration').textContent = formatDuration(data.duration);
-                document.getElementById('resultUploader').textContent = data.uploader || '';
+
+                const durationEl = document.getElementById('resultDuration');
+                const dur = formatDuration(data.duration);
+                if (dur) {
+                    durationEl.innerHTML = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12,6 12,12 16,14"/></svg> ' + dur;
+                    durationEl.style.display = 'flex';
+                } else {
+                    durationEl.style.display = 'none';
+                }
+
+                const uploaderEl = document.getElementById('resultUploader');
+                if (data.uploader) {
+                    uploaderEl.innerHTML = '<svg viewBox="0 0 24 24"><path d="M20,21v-2a4,4,0,0,0-4-4H8a4,4,0,0,0-4,4v2"/><circle cx="12" cy="7" r="4"/></svg> ' + data.uploader;
+                    uploaderEl.style.display = 'flex';
+                } else {
+                    uploaderEl.style.display = 'none';
+                }
 
                 // Build quality buttons
                 const optionsDiv = document.getElementById('qualityOptions');
                 optionsDiv.innerHTML = '';
 
-                // Best quality
                 const bestBtn = createQualityBtn('Best Quality', 'best', url);
                 optionsDiv.appendChild(bestBtn);
 
-                // Available qualities
                 if (data.formats && data.formats.length > 0) {
                     data.formats.slice(0, 4).forEach(f => {
                         const btn = createQualityBtn(f.quality, String(f.height), url);
@@ -667,7 +1201,6 @@
                     });
                 }
 
-                // Audio button
                 const audioBtn = createQualityBtn('MP3 Audio', 'audio', url);
                 audioBtn.classList.add('audio-btn');
                 optionsDiv.appendChild(audioBtn);
@@ -679,17 +1212,20 @@
                 showDirectDownload(url);
             } finally {
                 downloadBtn.disabled = false;
-                downloadBtn.textContent = 'Download';
+                downloadBtn.innerHTML = '<svg viewBox="0 0 24 24"><path d="M12 5v10M12 15l-4-4M12 15l4-4"/><line x1="6" y1="19" x2="18" y2="19"/></svg> Download';
             }
         }
 
         function showDirectDownload(url) {
             const optionsDiv = document.getElementById('qualityOptions');
             optionsDiv.innerHTML = '';
-            document.getElementById('resultThumb').src = '';
+
+            document.getElementById('thumbPreview').classList.remove('show');
+            document.getElementById('videoPreview').classList.remove('show');
+            document.getElementById('resultThumbSmall').classList.remove('show');
             document.getElementById('resultTitle').textContent = 'Video found - choose quality:';
-            document.getElementById('resultDuration').textContent = '';
-            document.getElementById('resultUploader').textContent = '';
+            document.getElementById('resultDuration').style.display = 'none';
+            document.getElementById('resultUploader').style.display = 'none';
 
             const bestBtn = createQualityBtn('Best Quality', 'best', url);
             optionsDiv.appendChild(bestBtn);
@@ -705,7 +1241,7 @@
 
             resultCard.classList.add('show');
             downloadBtn.disabled = false;
-            downloadBtn.textContent = 'Download';
+            downloadBtn.innerHTML = '<svg viewBox="0 0 24 24"><path d="M12 5v10M12 15l-4-4M12 15l4-4"/><line x1="6" y1="19" x2="18" y2="19"/></svg> Download';
         }
 
         function createQualityBtn(label, quality, url) {
@@ -717,6 +1253,7 @@
         }
 
         async function startDownload(url, quality, btn) {
+            const originalText = btn.textContent;
             btn.classList.add('downloading');
             btn.textContent = 'Processing...';
 
@@ -731,7 +1268,7 @@
                 if (data.error) {
                     showError(data.error);
                     btn.classList.remove('downloading');
-                    btn.textContent = quality === 'audio' ? 'MP3 Audio' : `${quality}`;
+                    btn.textContent = originalText;
                     return;
                 }
 
@@ -743,23 +1280,34 @@
                 link.click();
                 document.body.removeChild(link);
 
-                btn.textContent = `Done (${data.file_size_mb}MB)`;
+                btn.textContent = `Done! (${data.file_size_mb}MB)`;
                 btn.style.background = 'var(--success)';
                 btn.style.color = '#000';
+                btn.style.borderColor = 'var(--success)';
 
                 setTimeout(() => {
                     btn.classList.remove('downloading');
-                    btn.textContent = quality === 'audio' ? 'MP3 Audio' : `${quality}`;
+                    btn.textContent = originalText;
                     btn.style.background = '';
                     btn.style.color = '';
+                    btn.style.borderColor = '';
                 }, 3000);
 
             } catch (err) {
                 showError('Download failed. Try another quality.');
                 btn.classList.remove('downloading');
-                btn.textContent = quality === 'audio' ? 'MP3 Audio' : `${quality}`;
+                btn.textContent = originalText;
             }
         }
+
+        // Smooth scroll for nav links
+        document.querySelectorAll('a[href^="#"]').forEach(a => {
+            a.addEventListener('click', function(e) {
+                e.preventDefault();
+                const target = document.querySelector(this.getAttribute('href'));
+                if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            });
+        });
     </script>
 </body>
 </html>

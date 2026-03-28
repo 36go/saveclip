@@ -1,8 +1,9 @@
 import os
 import shutil
 import uuid
+import requests
 import yt_dlp
-from flask import Flask, render_template, request, jsonify, send_file, after_this_request
+from flask import Flask, render_template, request, jsonify, send_file, after_this_request, Response
 
 app = Flask(__name__)
 DOWNLOAD_DIR = os.path.join(os.path.dirname(__file__), "downloads")
@@ -165,6 +166,22 @@ def serve_file(download_id):
         return response
 
     return send_file(file_path, as_attachment=True, download_name=files[0])
+
+
+@app.route("/api/proxy-thumb")
+def proxy_thumb():
+    """Proxy thumbnail images to avoid CORS/hotlinking issues."""
+    img_url = request.args.get("url", "")
+    if not img_url:
+        return "", 404
+    try:
+        resp = requests.get(img_url, timeout=10, headers={
+            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"
+        })
+        content_type = resp.headers.get("Content-Type", "image/jpeg")
+        return Response(resp.content, content_type=content_type)
+    except Exception:
+        return "", 404
 
 
 if __name__ == "__main__":
