@@ -10,125 +10,11 @@ app = Flask(__name__)
 DOWNLOAD_DIR = os.path.join(os.path.dirname(__file__), "downloads")
 os.makedirs(DOWNLOAD_DIR, exist_ok=True)
 
-COBALT_API = "https://api.cobalt.tools"
-HEADERS_COBALT = {
-    "Accept": "application/json",
-    "Content-Type": "application/json",
-}
-
-
-def cobalt_get_info(url: str) -> dict:
-    """Try to get video info via Cobalt API."""
-    try:
-        resp = requests.post(
-            f"{COBALT_API}",
-            json={"url": url, "videoQuality": "1080", "filenameStyle": "pretty"},
-            headers=HEADERS_COBALT,
-            timeout=15,
-        )
-        if resp.status_code == 200:
-            data = resp.json()
-            status = data.get("status")
-            if status in ("tunnel", "redirect", "stream"):
-                return {
-                    "cobalt_url": data.get("url", ""),
-                    "filename": data.get("filename", "video.mp4"),
-                    "status": status,
-                }
-            elif status == "picker":
-                # Multiple items (e.g., carousel)
-                picker = data.get("picker", [])
-                if picker:
-                    first = picker[0]
-                    return {
-                        "cobalt_url": first.get("url", ""),
-                        "filename": "video.mp4",
-                        "status": "tunnel",
-                    }
-    except Exception:
-        pass
-    return None
-
-
-def cobalt_download(url: str, output_dir: str, quality: str = "best") -> dict:
-    """Download video via Cobalt API."""
-    vq_map = {"best": "4320", "720": "720", "480": "480", "360": "360"}
-    vq = vq_map.get(quality, "1080")
-
-    payload = {
-        "url": url,
-        "videoQuality": vq,
-        "filenameStyle": "pretty",
-    }
-    if quality == "audio":
-        payload["downloadMode"] = "audio"
-        payload["audioFormat"] = "mp3"
-
-    try:
-        resp = requests.post(
-            COBALT_API,
-            json=payload,
-            headers=HEADERS_COBALT,
-            timeout=15,
-        )
-        if resp.status_code != 200:
-            return None
-
-        data = resp.json()
-        status = data.get("status")
-        download_url = data.get("url", "")
-        filename = data.get("filename", "video.mp4")
-
-        if status == "picker":
-            picker = data.get("picker", [])
-            if picker:
-                download_url = picker[0].get("url", "")
-                filename = "video.mp4"
-            else:
-                return None
-
-        if not download_url:
-            return None
-
-        # Download the file
-        file_resp = requests.get(download_url, timeout=120, stream=True, headers={
-            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"
-        })
-
-        if file_resp.status_code != 200:
-            return None
-
-        # Determine extension
-        ct = file_resp.headers.get("Content-Type", "")
-        if "audio" in ct or quality == "audio":
-            ext = ".mp3"
-        elif "mp4" in ct or "video" in ct:
-            ext = ".mp4"
-        else:
-            ext = os.path.splitext(filename)[1] or ".mp4"
-
-        safe_name = re.sub(r'[^\w\s\-.]', '', filename)[:80] or "video"
-        if not safe_name.endswith(ext):
-            safe_name += ext
-
-        file_path = os.path.join(output_dir, safe_name)
-        with open(file_path, "wb") as f:
-            for chunk in file_resp.iter_content(chunk_size=8192):
-                f.write(chunk)
-
-        file_size = os.path.getsize(file_path)
-        if file_size < 1000:  # Too small, probably an error
-            os.remove(file_path)
-            return None
-
-        return {
-            "file_path": file_path,
-            "file_name": safe_name,
-            "file_size": file_size,
-            "file_size_mb": round(file_size / (1024 * 1024), 1),
-        }
-    except Exception:
-        return None
+UA = (
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+    "AppleWebKit/537.36 (KHTML, like Gecko) "
+    "Chrome/131.0.0.0 Safari/537.36"
+)
 
 
 def ytdlp_get_info(url: str) -> dict:
@@ -138,81 +24,94 @@ def ytdlp_get_info(url: str) -> dict:
         "no_warnings": True,
         "skip_download": True,
         "socket_timeout": 20,
-        "extractor_args": {"youtube": {"player_client": ["web"]}},
-        "http_headers": {
-            "User-Agent": (
-                "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
-                "AppleWebKit/537.36 (KHTML, like Gecko) "
-                "Chrome/131.0.0.0 Safari/537.36"
-            ),
-        },
+        "http_headers": {"User-Agent": UA},
     }
     with yt_dlp.YoutubeDL(opts) as ydl:
-        info = ydl.extract_info(url, download=False)
-    return info
+        return ydl.extract_info(url, download=False)
 
 
 def ytdlp_download(url: str, output_dir: str, quality: str = "best") -> dict:
-    """Download video via yt-dlp."""
-    if quality == "720":
-        fmt = "bestvideo[height<=720][ext=mp4]+bestaudio[ext=m4a]/best[height<=720]/best"
+    """Download video via yt-dlp with multiple fallback formats."""
+    format_chains = []
+
+    if quality == "audio":
+        format_chains = ["bestaudio[ext=m4a]/bestaudio/best"]
+    elif quality == "720":
+        format_chains = [
+            "bestvideo[height<=720][ext=mp4]+bestaudio[ext=m4a]/best[height<=720]",
+            "bestvideo[height<=720]+bestaudio/best[height<=720]",
+            "best[height<=720]",
+            "best",
+        ]
     elif quality == "480":
-        fmt = "bestvideo[height<=480][ext=mp4]+bestaudio[ext=m4a]/best[height<=480]/best"
+        format_chains = [
+            "bestvideo[height<=480][ext=mp4]+bestaudio[ext=m4a]/best[height<=480]",
+            "best[height<=480]",
+            "best",
+        ]
     elif quality == "360":
-        fmt = "bestvideo[height<=360][ext=mp4]+bestaudio[ext=m4a]/best[height<=360]/best"
-    elif quality == "audio":
-        fmt = "bestaudio[ext=m4a]/bestaudio/best"
+        format_chains = [
+            "bestvideo[height<=360][ext=mp4]+bestaudio[ext=m4a]/best[height<=360]",
+            "best[height<=360]",
+            "best",
+        ]
     else:
-        fmt = "bestvideo[ext=mp4]+bestaudio[ext=m4a]/bestvideo+bestaudio/best"
+        format_chains = [
+            "bestvideo[ext=mp4]+bestaudio[ext=m4a]/bestvideo+bestaudio",
+            "bestvideo+bestaudio",
+            "best[ext=mp4]",
+            "best",
+        ]
 
-    opts = {
-        "outtmpl": os.path.join(output_dir, "%(title).80s.%(ext)s"),
-        "format": fmt,
-        "merge_output_format": "mp4" if quality != "audio" else "mp3",
-        "noplaylist": True,
-        "quiet": True,
-        "no_warnings": True,
-        "socket_timeout": 30,
-        "retries": 3,
-        "extractor_args": {"youtube": {"player_client": ["web"]}},
-        "http_headers": {
-            "User-Agent": (
-                "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
-                "AppleWebKit/537.36 (KHTML, like Gecko) "
-                "Chrome/131.0.0.0 Safari/537.36"
-            ),
-        },
-        "postprocessors": [
-            {"key": "FFmpegVideoConvertor", "preferedformat": "mp4"}
-        ] if quality != "audio" else [
-            {"key": "FFmpegExtractAudio", "preferredcodec": "mp3", "preferredquality": "320"}
-        ],
-    }
+    last_error = None
+    for fmt in format_chains:
+        try:
+            opts = {
+                "outtmpl": os.path.join(output_dir, "%(title).80s.%(ext)s"),
+                "format": fmt,
+                "merge_output_format": "mp4" if quality != "audio" else "mp3",
+                "noplaylist": True,
+                "quiet": True,
+                "no_warnings": True,
+                "socket_timeout": 30,
+                "retries": 2,
+                "http_headers": {"User-Agent": UA},
+                "postprocessors": [
+                    {"key": "FFmpegVideoConvertor", "preferedformat": "mp4"}
+                ] if quality != "audio" else [
+                    {"key": "FFmpegExtractAudio", "preferredcodec": "mp3", "preferredquality": "320"}
+                ],
+            }
 
-    with yt_dlp.YoutubeDL(opts) as ydl:
-        info = ydl.extract_info(url, download=True)
+            with yt_dlp.YoutubeDL(opts) as ydl:
+                info = ydl.extract_info(url, download=True)
 
-    files = []
-    for f in sorted(os.listdir(output_dir)):
-        fp = os.path.join(output_dir, f)
-        if os.path.isfile(fp) and not f.endswith(".part"):
-            files.append(fp)
+            files = []
+            for f in sorted(os.listdir(output_dir)):
+                fp = os.path.join(output_dir, f)
+                if os.path.isfile(fp) and not f.endswith(".part"):
+                    files.append(fp)
 
-    if not files:
-        raise Exception("No file downloaded")
+            if files:
+                file_path = files[0]
+                file_size = os.path.getsize(file_path)
+                return {
+                    "title": info.get("title", "video"),
+                    "file_path": file_path,
+                    "file_name": os.path.basename(file_path),
+                    "file_size": file_size,
+                    "file_size_mb": round(file_size / (1024 * 1024), 1),
+                }
+        except Exception as e:
+            last_error = e
+            # Clean partial files before retry
+            for f in os.listdir(output_dir):
+                fp = os.path.join(output_dir, f)
+                if os.path.isfile(fp):
+                    os.remove(fp)
+            continue
 
-    file_path = files[0]
-    file_size = os.path.getsize(file_path)
-
-    return {
-        "title": info.get("title", "video"),
-        "thumbnail": info.get("thumbnail", ""),
-        "duration": info.get("duration", 0),
-        "file_path": file_path,
-        "file_name": os.path.basename(file_path),
-        "file_size": file_size,
-        "file_size_mb": round(file_size / (1024 * 1024), 1),
-    }
+    raise last_error or Exception("Download failed")
 
 
 @app.route("/")
@@ -222,13 +121,13 @@ def index():
 
 @app.route("/api/info", methods=["POST"])
 def get_info():
-    """Get video info - try yt-dlp first, return basic info if fails."""
+    """Get video info - always returns 200 so user can try downloading."""
     data = request.json
     url = data.get("url", "").strip()
     if not url:
         return jsonify({"error": "No URL provided"}), 400
 
-    # Try yt-dlp first for info
+    # Try yt-dlp for info
     try:
         info = ytdlp_get_info(url)
         formats_available = []
@@ -251,32 +150,19 @@ def get_info():
     except Exception:
         pass
 
-    # If yt-dlp fails, try Cobalt for basic info
-    cobalt_info = cobalt_get_info(url)
-    if cobalt_info:
-        return jsonify({
-            "title": cobalt_info.get("filename", "Video"),
-            "thumbnail": "",
-            "duration": 0,
-            "uploader": "",
-            "formats": [],
-            "source": "cobalt",
-        })
-
-    # If both fail, return generic success so user can still try to download
+    # If yt-dlp fails, return generic info so user can still try downloading
     return jsonify({
         "title": "Video",
         "thumbnail": "",
         "duration": 0,
         "uploader": "",
         "formats": [],
-        "source": "direct",
     })
 
 
 @app.route("/api/download", methods=["POST"])
 def download():
-    """Download video - try Cobalt first, then yt-dlp."""
+    """Download video via yt-dlp with format fallbacks."""
     data = request.json
     url = data.get("url", "").strip()
     quality = data.get("quality", "best")
@@ -288,18 +174,6 @@ def download():
     output_dir = os.path.join(DOWNLOAD_DIR, download_id)
     os.makedirs(output_dir, exist_ok=True)
 
-    # Try Cobalt API first (faster, no auth issues)
-    cobalt_result = cobalt_download(url, output_dir, quality)
-    if cobalt_result:
-        return jsonify({
-            "success": True,
-            "download_id": download_id,
-            "title": cobalt_result["file_name"],
-            "file_name": cobalt_result["file_name"],
-            "file_size_mb": cobalt_result["file_size_mb"],
-        })
-
-    # Fallback to yt-dlp
     try:
         result = ytdlp_download(url, output_dir, quality)
         return jsonify({
@@ -310,20 +184,23 @@ def download():
             "file_size_mb": result["file_size_mb"],
         })
     except Exception as e:
-        # Clean up on failure
         shutil.rmtree(output_dir, ignore_errors=True)
-        error_msg = str(e)[:200]
+        error_msg = str(e)[:300]
+        # User-friendly error messages
         if "Sign in" in error_msg or "bot" in error_msg:
-            error_msg = "This platform requires authentication. Try a different link."
-        elif "No video formats" in error_msg:
-            error_msg = "Could not find downloadable video. The link may be private or invalid."
+            error_msg = "This platform blocked the download. Try a different video."
+        elif "No video formats" in error_msg or "Requested format" in error_msg:
+            error_msg = "Could not find a downloadable format. Try a different quality."
+        elif "blocked" in error_msg.lower():
+            error_msg = "This video is blocked or restricted. Try a different link."
+        elif "private" in error_msg.lower() or "not available" in error_msg.lower():
+            error_msg = "This video is private or unavailable."
         return jsonify({"error": error_msg}), 400
 
 
 @app.route("/api/file/<download_id>")
 def serve_file(download_id):
     """Serve downloaded file."""
-    # Sanitize download_id
     if not re.match(r'^[a-f0-9\-]+$', download_id):
         return jsonify({"error": "Invalid ID"}), 400
 
@@ -370,9 +247,7 @@ def proxy_thumb():
     if not img_url:
         return "", 404
     try:
-        resp = requests.get(img_url, timeout=10, headers={
-            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"
-        })
+        resp = requests.get(img_url, timeout=10, headers={"User-Agent": UA})
         content_type = resp.headers.get("Content-Type", "image/jpeg")
         return Response(resp.content, content_type=content_type)
     except Exception:
