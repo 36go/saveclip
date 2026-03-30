@@ -1143,15 +1143,10 @@
 
                 loader.classList.remove('show');
 
-                if (data.error) {
-                    showDirectDownload(url);
-                    return;
-                }
-
                 currentVideoUrl = url;
                 currentThumbnail = data.thumbnail || '';
 
-                // Show thumbnail via proxy
+                // Show thumbnail if available
                 if (currentThumbnail) {
                     const proxyUrl = '/api/proxy-thumb?url=' + encodeURIComponent(currentThumbnail);
                     const thumbLarge = document.getElementById('resultThumbLarge');
@@ -1160,16 +1155,11 @@
                         document.getElementById('thumbPreview').classList.remove('show');
                     };
                     document.getElementById('thumbPreview').classList.add('show');
-
-                    // Also set small thumb
-                    const thumbSmall = document.getElementById('resultThumbSmall');
-                    thumbSmall.src = proxyUrl;
-                    thumbSmall.classList.remove('show'); // hide small when large is shown
                 } else {
                     document.getElementById('thumbPreview').classList.remove('show');
                 }
 
-                document.getElementById('resultTitle').textContent = data.title || 'Video';
+                document.getElementById('resultTitle').textContent = data.title || 'Video ready to download';
 
                 const durationEl = document.getElementById('resultDuration');
                 const dur = formatDuration(data.duration);
