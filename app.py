@@ -17,6 +17,10 @@ UA = (
 )
 
 
+def is_youtube(url: str) -> bool:
+    return "youtube.com" in url or "youtu.be" in url
+
+
 def ytdlp_get_info(url: str) -> dict:
     """Get video info via yt-dlp."""
     opts = {
@@ -26,6 +30,9 @@ def ytdlp_get_info(url: str) -> dict:
         "socket_timeout": 20,
         "http_headers": {"User-Agent": UA},
     }
+    # YouTube needs tv_embedded to avoid bot detection on servers
+    if is_youtube(url):
+        opts["extractor_args"] = {"youtube": {"player_client": ["tv_embedded"]}}
     with yt_dlp.YoutubeDL(opts) as ydl:
         return ydl.extract_info(url, download=False)
 
@@ -82,6 +89,9 @@ def ytdlp_download(url: str, output_dir: str, quality: str = "best") -> dict:
                     {"key": "FFmpegExtractAudio", "preferredcodec": "mp3", "preferredquality": "320"}
                 ],
             }
+            # YouTube needs tv_embedded to bypass bot detection on servers
+            if is_youtube(url):
+                opts["extractor_args"] = {"youtube": {"player_client": ["tv_embedded"]}}
 
             with yt_dlp.YoutubeDL(opts) as ydl:
                 info = ydl.extract_info(url, download=True)
