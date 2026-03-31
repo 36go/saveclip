@@ -21,20 +21,34 @@ def is_youtube(url: str) -> bool:
     return "youtube.com" in url or "youtu.be" in url
 
 
-def ytdlp_get_info(url: str) -> dict:
-    """Get video info via yt-dlp."""
+def _base_opts(url: str) -> dict:
+    """Common yt-dlp options."""
     opts = {
         "quiet": True,
         "no_warnings": True,
-        "skip_download": True,
         "socket_timeout": 20,
         "http_headers": {"User-Agent": UA},
     }
-    # YouTube needs tv_embedded to avoid bot detection on servers
     if is_youtube(url):
         opts["extractor_args"] = {"youtube": {"player_client": ["tv_embedded"]}}
+    return opts
+
+
+def ytdlp_get_info(url: str, playlist: bool = False) -> dict:
+    """Get video/playlist info via yt-dlp."""
+    opts = _base_opts(url)
+    opts["skip_download"] = True
+    opts["noplaylist"] = not playlist
+    if playlist:
+        opts["extract_flat"] = True  # fast — don't resolve every video
     with yt_dlp.YoutubeDL(opts) as ydl:
         return ydl.extract_info(url, download=False)
+
+
+def is_playlist_url(url: str) -> bool:
+    """Check if URL looks like a playlist."""
+    return ("list=" in url or "/playlist" in url or "/sets/" in url
+            or "/album/" in url)
 
 
 def ytdlp_download(url: str, output_dir: str, quality: str = "best") -> dict:
@@ -73,25 +87,20 @@ def ytdlp_download(url: str, output_dir: str, quality: str = "best") -> dict:
     last_error = None
     for fmt in format_chains:
         try:
-            opts = {
+            opts = _base_opts(url)
+            opts.update({
                 "outtmpl": os.path.join(output_dir, "%(title).80s.%(ext)s"),
                 "format": fmt,
                 "merge_output_format": "mp4" if quality != "audio" else "mp3",
                 "noplaylist": True,
-                "quiet": True,
-                "no_warnings": True,
-                "socket_timeout": 30,
                 "retries": 2,
-                "http_headers": {"User-Agent": UA},
+                "socket_timeout": 30,
                 "postprocessors": [
                     {"key": "FFmpegVideoConvertor", "preferedformat": "mp4"}
                 ] if quality != "audio" else [
                     {"key": "FFmpegExtractAudio", "preferredcodec": "mp3", "preferredquality": "320"}
                 ],
-            }
-            # YouTube needs tv_embedded to bypass bot detection on servers
-            if is_youtube(url):
-                opts["extractor_args"] = {"youtube": {"player_client": ["tv_embedded"]}}
+            })
 
             with yt_dlp.YoutubeDL(opts) as ydl:
                 info = ydl.extract_info(url, download=True)
@@ -114,7 +123,6 @@ def ytdlp_download(url: str, output_dir: str, quality: str = "best") -> dict:
                 }
         except Exception as e:
             last_error = e
-            # Clean partial files before retry
             for f in os.listdir(output_dir):
                 fp = os.path.join(output_dir, f)
                 if os.path.isfile(fp):
@@ -131,15 +139,48 @@ def index():
 
 @app.route("/api/info", methods=["POST"])
 def get_info():
-    """Get video info - always returns 200 so user can try downloading."""
+    """Get video/playlist info - always returns 200."""
     data = request.json
     url = data.get("url", "").strip()
     if not url:
         return jsonify({"error": "No URL provided"}), 400
 
-    # Try yt-dlp for info
+    # Check if this is a playlist
+    playlist_mode = is_playlist_url(url)
+
     try:
-        info = ytdlp_get_info(url)
+        info = ytdlp_get_info(url, playlist=playlist_mode)
+
+        # Handle playlist
+        if info.get("_type") == "playlist" or info.get("entries") is not None:
+            entries = info.get("entries") or []
+            playlist_items = []
+            for i, entry in enumerate(entries):
+                if entry is None:
+                    continue
+                item = {
+                    "index": i + 1,
+                    "title": entry.get("title", f"Video {i + 1}"),
+                    "url": entry.get("url") or entry.get("webpage_url") or entry.get("id", ""),
+                    "duration": entry.get("duration", 0),
+                    "thumbnail": entry.get("thumbnail") or entry.get("thumbnails", [{}])[0].get("url", "") if entry.get("thumbnails") else "",
+                }
+                # Build full YouTube URL from ID if needed
+                if item["url"] and not item["url"].startswith("http"):
+                    if is_youtube(url):
+                        item["url"] = f"https://www.youtube.com/watch?v={item['url']}"
+                playlist_items.append(item)
+
+            return jsonify({
+                "is_playlist": True,
+                "title": info.get("title", "Playlist"),
+                "thumbnail": info.get("thumbnail") or "",
+                "uploader": info.get("uploader", ""),
+                "count": len(playlist_items),
+                "entries": playlist_items[:50],  # limit to 50 videos
+            })
+
+        # Single video
         formats_available = []
         if info.get("formats"):
             heights = set()
@@ -151,6 +192,7 @@ def get_info():
                 formats_available.append({"quality": f"{h}p", "height": h})
 
         return jsonify({
+            "is_playlist": False,
             "title": info.get("title", ""),
             "thumbnail": info.get("thumbnail", ""),
             "duration": info.get("duration", 0),
@@ -160,8 +202,9 @@ def get_info():
     except Exception:
         pass
 
-    # If yt-dlp fails, return generic info so user can still try downloading
+    # Fallback - return generic info
     return jsonify({
+        "is_playlist": False,
         "title": "Video",
         "thumbnail": "",
         "duration": 0,
@@ -196,7 +239,6 @@ def download():
     except Exception as e:
         shutil.rmtree(output_dir, ignore_errors=True)
         error_msg = str(e)[:300]
-        # User-friendly error messages
         if "Sign in" in error_msg or "bot" in error_msg:
             error_msg = "This platform blocked the download. Try a different video."
         elif "No video formats" in error_msg or "Requested format" in error_msg:

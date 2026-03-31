@@ -818,6 +818,146 @@
             width: 16px; height: 16px;
         }
 
+        /* PLAYLIST */
+        .playlist-header {
+            padding: 20px;
+            border-bottom: 1px solid rgba(255,255,255,0.06);
+        }
+
+        .playlist-header h3 {
+            font-size: 1.1rem;
+            font-weight: 700;
+            margin-bottom: 6px;
+        }
+
+        .playlist-header .playlist-meta {
+            color: var(--text2);
+            font-size: 0.82rem;
+        }
+
+        .playlist-actions {
+            display: flex;
+            gap: 10px;
+            padding: 14px 20px;
+            border-bottom: 1px solid rgba(255,255,255,0.06);
+        }
+
+        .playlist-actions button {
+            padding: 10px 20px;
+            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+            border: none;
+            border-radius: 10px;
+            color: white;
+            font-size: 0.82rem;
+            font-weight: 600;
+            cursor: pointer;
+            font-family: 'Inter', sans-serif;
+            transition: all 0.3s;
+        }
+
+        .playlist-actions button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 15px rgba(108, 92, 231, 0.4);
+        }
+
+        .playlist-actions button.audio-action {
+            background: rgba(0, 210, 211, 0.15);
+            color: var(--accent);
+        }
+
+        .playlist-actions button.audio-action:hover {
+            background: var(--accent);
+            color: #000;
+        }
+
+        .playlist-entries {
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .playlist-entry {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 20px;
+            border-bottom: 1px solid rgba(255,255,255,0.04);
+            transition: background 0.2s;
+        }
+
+        .playlist-entry:hover {
+            background: rgba(255,255,255,0.03);
+        }
+
+        .playlist-entry .entry-num {
+            color: var(--text2);
+            font-size: 0.8rem;
+            font-weight: 600;
+            min-width: 28px;
+            text-align: center;
+        }
+
+        .playlist-entry .entry-thumb {
+            width: 60px;
+            height: 34px;
+            border-radius: 6px;
+            object-fit: cover;
+            background: var(--bg3);
+            flex-shrink: 0;
+        }
+
+        .playlist-entry .entry-info {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .playlist-entry .entry-title {
+            font-size: 0.85rem;
+            font-weight: 600;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .playlist-entry .entry-duration {
+            font-size: 0.75rem;
+            color: var(--text2);
+        }
+
+        .playlist-entry .entry-actions {
+            display: flex;
+            gap: 6px;
+            flex-shrink: 0;
+        }
+
+        .playlist-entry .entry-btn {
+            padding: 6px 14px;
+            background: var(--bg3);
+            border: 1px solid rgba(255,255,255,0.08);
+            border-radius: 8px;
+            color: var(--text);
+            font-size: 0.75rem;
+            font-weight: 600;
+            cursor: pointer;
+            font-family: 'Inter', sans-serif;
+            transition: all 0.3s;
+        }
+
+        .playlist-entry .entry-btn:hover {
+            background: var(--primary);
+            border-color: var(--primary);
+        }
+
+        .playlist-entry .entry-btn.downloading {
+            opacity: 0.6;
+            pointer-events: none;
+        }
+
+        .playlist-entry .entry-btn.done {
+            background: var(--success);
+            color: #000;
+            border-color: var(--success);
+        }
+
         /* AD PLACEHOLDER */
         .ad-space {
             max-width: 728px;
@@ -1143,6 +1283,12 @@
 
                 loader.classList.remove('show');
 
+                // PLAYLIST
+                if (data.is_playlist && data.entries && data.entries.length > 0) {
+                    showPlaylist(data, url);
+                    return;
+                }
+
                 currentVideoUrl = url;
                 currentThumbnail = data.thumbnail || '';
 
@@ -1209,6 +1355,121 @@
             } finally {
                 downloadBtn.disabled = false;
                 downloadBtn.innerHTML = '<svg viewBox="0 0 24 24"><path d="M12 5v10M12 15l-4-4M12 15l4-4"/><line x1="6" y1="19" x2="18" y2="19"/></svg> Download';
+            }
+        }
+
+        function showPlaylist(data, originalUrl) {
+            downloadBtn.disabled = false;
+            downloadBtn.innerHTML = '<svg viewBox="0 0 24 24"><path d="M12 5v10M12 15l-4-4M12 15l4-4"/><line x1="6" y1="19" x2="18" y2="19"/></svg> Download';
+
+            // Hide single-video elements
+            document.getElementById('videoPreview').classList.remove('show');
+            document.getElementById('thumbPreview').classList.remove('show');
+
+            // Build playlist UI inside result card
+            const card = document.getElementById('resultCard');
+            card.innerHTML = '';
+
+            // Header
+            const header = document.createElement('div');
+            header.className = 'playlist-header';
+            header.innerHTML = `<h3>${data.title || 'Playlist'}</h3>
+                <span class="playlist-meta">${data.entries.length} videos${data.uploader ? ' &bull; ' + data.uploader : ''}</span>`;
+            card.appendChild(header);
+
+            // Download All buttons
+            const actions = document.createElement('div');
+            actions.className = 'playlist-actions';
+            const dlAllBtn = document.createElement('button');
+            dlAllBtn.textContent = 'Download All (Best)';
+            dlAllBtn.onclick = () => downloadAllPlaylist(data.entries, 'best');
+            actions.appendChild(dlAllBtn);
+
+            const dlAllAudio = document.createElement('button');
+            dlAllAudio.textContent = 'Download All (MP3)';
+            dlAllAudio.className = 'audio-action';
+            dlAllAudio.onclick = () => downloadAllPlaylist(data.entries, 'audio');
+            actions.appendChild(dlAllAudio);
+            card.appendChild(actions);
+
+            // Entries list
+            const list = document.createElement('div');
+            list.className = 'playlist-entries';
+
+            data.entries.forEach((entry, i) => {
+                const row = document.createElement('div');
+                row.className = 'playlist-entry';
+                row.id = `entry-${i}`;
+
+                const thumbSrc = entry.thumbnail ? '/api/proxy-thumb?url=' + encodeURIComponent(entry.thumbnail) : '';
+                const dur = entry.duration ? formatDuration(entry.duration) : '';
+
+                row.innerHTML = `
+                    <span class="entry-num">${entry.index}</span>
+                    ${thumbSrc ? `<img class="entry-thumb" src="${thumbSrc}" alt="" onerror="this.style.display='none'">` : ''}
+                    <div class="entry-info">
+                        <div class="entry-title">${entry.title}</div>
+                        ${dur ? `<div class="entry-duration">${dur}</div>` : ''}
+                    </div>
+                    <div class="entry-actions">
+                        <button class="entry-btn" onclick="downloadEntry(${i}, '${entry.url}', 'best', this)">MP4</button>
+                        <button class="entry-btn" onclick="downloadEntry(${i}, '${entry.url}', 'audio', this)">MP3</button>
+                    </div>
+                `;
+                list.appendChild(row);
+            });
+
+            card.appendChild(list);
+            card.classList.add('show');
+        }
+
+        async function downloadEntry(index, url, quality, btn) {
+            const originalText = btn.textContent;
+            btn.classList.add('downloading');
+            btn.textContent = '...';
+
+            try {
+                const resp = await fetch('/api/download', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ url, quality })
+                });
+                const data = await resp.json();
+
+                if (data.error) {
+                    showError(data.error);
+                    btn.classList.remove('downloading');
+                    btn.textContent = originalText;
+                    return;
+                }
+
+                const link = document.createElement('a');
+                link.href = `/api/file/${data.download_id}`;
+                link.download = data.file_name;
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+
+                btn.classList.remove('downloading');
+                btn.classList.add('done');
+                btn.textContent = 'Done';
+            } catch (err) {
+                showError('Download failed. Try again.');
+                btn.classList.remove('downloading');
+                btn.textContent = originalText;
+            }
+        }
+
+        async function downloadAllPlaylist(entries, quality) {
+            for (let i = 0; i < entries.length; i++) {
+                const row = document.getElementById(`entry-${i}`);
+                const btns = row ? row.querySelectorAll('.entry-btn') : [];
+                const btn = quality === 'audio' ? (btns[1] || btns[0]) : btns[0];
+                if (btn && !btn.classList.contains('done')) {
+                    await downloadEntry(i, entries[i].url, quality, btn);
+                    // Small delay between downloads to not overwhelm server
+                    await new Promise(r => setTimeout(r, 1000));
+                }
             }
         }
 
