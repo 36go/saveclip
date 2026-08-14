@@ -1,9 +1,15 @@
+import ipaddress
 import os
 import re
 import shutil
+import socket
+import time
 import uuid
+from urllib.parse import urljoin, urlsplit
+
 import requests
 import yt_dlp
+from deno import find_deno_bin
 from flask import Flask, render_template, request, jsonify, send_file, after_this_request, Response
 
 app = Flask(__name__)
@@ -15,10 +21,66 @@ UA = (
     "AppleWebKit/537.36 (KHTML, like Gecko) "
     "Chrome/131.0.0.0 Safari/537.36"
 )
+MAX_THUMBNAIL_BYTES = 5 * 1024 * 1024
+THUMBNAIL_PROXY_DEADLINE = 10
 
 
 def is_youtube(url: str) -> bool:
-    return "youtube.com" in url or "youtu.be" in url
+    hostname = (urlsplit(url).hostname or "").lower()
+    return hostname == "youtu.be" or hostname == "youtube.com" or hostname.endswith(".youtube.com")
+
+
+def is_public_http_url(url: str) -> bool:
+    """Allow public HTTP(S) targets while blocking local-network access."""
+    try:
+        parsed = urlsplit(url)
+        if parsed.scheme not in {"http", "https"} or not parsed.hostname:
+            return False
+        if parsed.username is not None or parsed.password is not None:
+            return False
+
+        port = parsed.port or (443 if parsed.scheme == "https" else 80)
+        addresses = {
+            result[4][0]
+            for result in socket.getaddrinfo(parsed.hostname, port, type=socket.SOCK_STREAM)
+        }
+        return bool(addresses) and all(
+            ipaddress.ip_address(address.split("%", 1)[0]).is_global
+            for address in addresses
+        )
+    except (OSError, ValueError):
+        return False
+
+
+def _connected_peer_socket(response):
+    connection = getattr(response.raw, "_connection", None) or getattr(response.raw, "connection", None)
+    return getattr(connection, "sock", None)
+
+
+def _connected_peer_is_public(response) -> bool:
+    try:
+        sock = _connected_peer_socket(response)
+        address = sock.getpeername()[0]
+        return ipaddress.ip_address(address.split("%", 1)[0]).is_global
+    except (AttributeError, OSError, ValueError):
+        return False
+
+
+def _detect_raster_content_type(content: bytes):
+    if content.startswith(b"\x89PNG\r\n\x1a\n") and content.endswith(b"\x00\x00\x00\x00IEND\xaeB\x60\x82"):
+        return "image/png"
+    if content.startswith(b"\xff\xd8\xff") and content.endswith(b"\xff\xd9"):
+        return "image/jpeg"
+    if content.startswith((b"GIF87a", b"GIF89a")) and content.endswith(b"\x3b"):
+        return "image/gif"
+    if (
+        len(content) >= 12
+        and content.startswith(b"RIFF")
+        and content[8:12] == b"WEBP"
+        and int.from_bytes(content[4:8], "little") + 8 == len(content)
+    ):
+        return "image/webp"
+    return None
 
 
 def _base_opts(url: str) -> dict:
@@ -28,6 +90,7 @@ def _base_opts(url: str) -> dict:
         "no_warnings": True,
         "socket_timeout": 20,
         "http_headers": {"User-Agent": UA},
+        "js_runtimes": {"deno": {"path": find_deno_bin()}},
     }
     if is_youtube(url):
         opts["extractor_args"] = {"youtube": {"player_client": ["tv_embedded"]}}
@@ -140,10 +203,15 @@ def index():
 @app.route("/api/info", methods=["POST"])
 def get_info():
     """Get video/playlist info - always returns 200."""
-    data = request.json
-    url = data.get("url", "").strip()
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        data = {}
+    value = data.get("url", "")
+    url = value.strip() if isinstance(value, str) else ""
     if not url:
         return jsonify({"error": "No URL provided"}), 400
+    if not is_public_http_url(url):
+        return jsonify({"error": "A public HTTP(S) URL is required"}), 400
 
     # Check if this is a playlist
     playlist_mode = is_playlist_url(url)
@@ -158,12 +226,18 @@ def get_info():
             for i, entry in enumerate(entries):
                 if entry is None:
                     continue
+                thumbnails = entry.get("thumbnails") or []
+                fallback_thumbnail = (
+                    thumbnails[0].get("url", "")
+                    if thumbnails and isinstance(thumbnails[0], dict)
+                    else ""
+                )
                 item = {
                     "index": i + 1,
                     "title": entry.get("title", f"Video {i + 1}"),
                     "url": entry.get("url") or entry.get("webpage_url") or entry.get("id", ""),
                     "duration": entry.get("duration", 0),
-                    "thumbnail": entry.get("thumbnail") or entry.get("thumbnails", [{}])[0].get("url", "") if entry.get("thumbnails") else "",
+                    "thumbnail": entry.get("thumbnail") or fallback_thumbnail,
                 }
                 # Build full YouTube URL from ID if needed
                 if item["url"] and not item["url"].startswith("http"):
@@ -216,12 +290,17 @@ def get_info():
 @app.route("/api/download", methods=["POST"])
 def download():
     """Download video via yt-dlp with format fallbacks."""
-    data = request.json
-    url = data.get("url", "").strip()
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        data = {}
+    value = data.get("url", "")
+    url = value.strip() if isinstance(value, str) else ""
     quality = data.get("quality", "best")
 
     if not url:
         return jsonify({"error": "No URL provided"}), 400
+    if not is_public_http_url(url):
+        return jsonify({"error": "A public HTTP(S) URL is required"}), 400
 
     download_id = str(uuid.uuid4())[:8]
     output_dir = os.path.join(DOWNLOAD_DIR, download_id)
@@ -295,16 +374,67 @@ def contact():
 @app.route("/api/proxy-thumb")
 def proxy_thumb():
     """Proxy thumbnail images to avoid CORS/hotlinking issues."""
-    img_url = request.args.get("url", "")
-    if not img_url:
+    current_url = request.args.get("url", "")
+    if not current_url:
         return "", 404
+
+    deadline = time.monotonic() + THUMBNAIL_PROXY_DEADLINE
     try:
-        resp = requests.get(img_url, timeout=10, headers={"User-Agent": UA})
-        content_type = resp.headers.get("Content-Type", "image/jpeg")
-        return Response(resp.content, content_type=content_type)
-    except Exception:
+        with requests.Session() as session:
+            session.trust_env = False
+            for _ in range(4):
+                remaining = deadline - time.monotonic()
+                if remaining <= 0 or not is_public_http_url(current_url):
+                    return "", 404
+
+                timeout = max(0.1, min(2, remaining))
+                with session.get(
+                    current_url,
+                    timeout=(timeout, timeout),
+                    headers={"User-Agent": UA},
+                    allow_redirects=False,
+                    stream=True,
+                ) as resp:
+                    if time.monotonic() >= deadline or not _connected_peer_is_public(resp):
+                        return "", 404
+
+                    if resp.is_redirect or resp.is_permanent_redirect:
+                        location = resp.headers.get("Location")
+                        if not location:
+                            return "", 404
+                        current_url = urljoin(current_url, location)
+                        continue
+
+                    resp.raise_for_status()
+                    content_length = int(resp.headers.get("Content-Length") or 0)
+                    if content_length > MAX_THUMBNAIL_BYTES:
+                        return "", 404
+
+                    content = bytearray()
+                    for chunk in resp.iter_content(64 * 1024):
+                        remaining = deadline - time.monotonic()
+                        if remaining <= 0:
+                            return "", 404
+                        sock = _connected_peer_socket(resp)
+                        if sock is not None:
+                            sock.settimeout(max(0.1, min(1, remaining)))
+                        content.extend(chunk)
+                        if len(content) > MAX_THUMBNAIL_BYTES:
+                            return "", 404
+
+                    detected_type = _detect_raster_content_type(bytes(content))
+                    if not detected_type:
+                        return "", 404
+                    return Response(
+                        bytes(content),
+                        content_type=detected_type,
+                        headers={"X-Content-Type-Options": "nosniff"},
+                    )
+    except (OSError, ValueError, requests.RequestException):
         return "", 404
+
+    return "", 404
 
 
 if __name__ == "__main__":
-    app.run(debug=True, host="0.0.0.0", port=5000)
+    app.run(host="0.0.0.0", port=int(os.environ.get("PORT", "5000")))

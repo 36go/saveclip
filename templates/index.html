@@ -1222,6 +1222,7 @@
         const errorMsg = document.getElementById('errorMsg');
         const resultCard = document.getElementById('resultCard');
         const downloadStatus = document.getElementById('downloadStatus');
+        const resultCardInitialHtml = resultCard.innerHTML;
 
         let currentVideoUrl = '';
         let currentThumbnail = '';
@@ -1262,6 +1263,11 @@
             if (!url) { showError('Please paste a video link'); return; }
             if (!url.startsWith('http')) { showError('Please enter a valid URL'); return; }
 
+            // A playlist replaces the result card, so restore the single-video layout for a new search.
+            if (!document.getElementById('videoPreview')) {
+                resultCard.innerHTML = resultCardInitialHtml;
+            }
+
             loader.classList.add('show');
             resultCard.classList.remove('show');
             errorMsg.classList.remove('show');
@@ -1280,6 +1286,9 @@
                     body: JSON.stringify({ url })
                 });
                 const data = await resp.json();
+                if (!resp.ok || data.error) {
+                    throw new Error(data.error || `Could not fetch video information (${resp.status})`);
+                }
 
                 loader.classList.remove('show');
 
@@ -1318,7 +1327,8 @@
 
                 const uploaderEl = document.getElementById('resultUploader');
                 if (data.uploader) {
-                    uploaderEl.innerHTML = '<svg viewBox="0 0 24 24"><path d="M20,21v-2a4,4,0,0,0-4-4H8a4,4,0,0,0-4,4v2"/><circle cx="12" cy="7" r="4"/></svg> ' + data.uploader;
+                    uploaderEl.innerHTML = '<svg viewBox="0 0 24 24"><path d="M20,21v-2a4,4,0,0,0-4-4H8a4,4,0,0,0-4,4v2"/><circle cx="12" cy="7" r="4"/></svg> ';
+                    uploaderEl.appendChild(document.createTextNode(data.uploader));
                     uploaderEl.style.display = 'flex';
                 } else {
                     uploaderEl.style.display = 'none';
@@ -1351,7 +1361,7 @@
 
             } catch (err) {
                 loader.classList.remove('show');
-                showDirectDownload(url);
+                showError(err instanceof Error ? err.message : 'Could not fetch video information.');
             } finally {
                 downloadBtn.disabled = false;
                 downloadBtn.innerHTML = '<svg viewBox="0 0 24 24"><path d="M12 5v10M12 15l-4-4M12 15l4-4"/><line x1="6" y1="19" x2="18" y2="19"/></svg> Download';
@@ -1373,8 +1383,13 @@
             // Header
             const header = document.createElement('div');
             header.className = 'playlist-header';
-            header.innerHTML = `<h3>${data.title || 'Playlist'}</h3>
-                <span class="playlist-meta">${data.entries.length} videos${data.uploader ? ' &bull; ' + data.uploader : ''}</span>`;
+            const heading = document.createElement('h3');
+            heading.textContent = data.title || 'Playlist';
+            const meta = document.createElement('span');
+            meta.className = 'playlist-meta';
+            meta.textContent = `${data.entries.length} videos${data.uploader ? ' \u2022 ' + data.uploader : ''}`;
+            header.appendChild(heading);
+            header.appendChild(meta);
             card.appendChild(header);
 
             // Download All buttons
@@ -1404,18 +1419,47 @@
                 const thumbSrc = entry.thumbnail ? '/api/proxy-thumb?url=' + encodeURIComponent(entry.thumbnail) : '';
                 const dur = entry.duration ? formatDuration(entry.duration) : '';
 
-                row.innerHTML = `
-                    <span class="entry-num">${entry.index}</span>
-                    ${thumbSrc ? `<img class="entry-thumb" src="${thumbSrc}" alt="" onerror="this.style.display='none'">` : ''}
-                    <div class="entry-info">
-                        <div class="entry-title">${entry.title}</div>
-                        ${dur ? `<div class="entry-duration">${dur}</div>` : ''}
-                    </div>
-                    <div class="entry-actions">
-                        <button class="entry-btn" onclick="downloadEntry(${i}, '${entry.url}', 'best', this)">MP4</button>
-                        <button class="entry-btn" onclick="downloadEntry(${i}, '${entry.url}', 'audio', this)">MP3</button>
-                    </div>
-                `;
+                const number = document.createElement('span');
+                number.className = 'entry-num';
+                number.textContent = entry.index;
+                row.appendChild(number);
+
+                if (thumbSrc) {
+                    const thumbnail = document.createElement('img');
+                    thumbnail.className = 'entry-thumb';
+                    thumbnail.src = thumbSrc;
+                    thumbnail.alt = '';
+                    thumbnail.onerror = () => { thumbnail.style.display = 'none'; };
+                    row.appendChild(thumbnail);
+                }
+
+                const info = document.createElement('div');
+                info.className = 'entry-info';
+                const title = document.createElement('div');
+                title.className = 'entry-title';
+                title.textContent = entry.title;
+                info.appendChild(title);
+                if (dur) {
+                    const duration = document.createElement('div');
+                    duration.className = 'entry-duration';
+                    duration.textContent = dur;
+                    info.appendChild(duration);
+                }
+                row.appendChild(info);
+
+                const entryActions = document.createElement('div');
+                entryActions.className = 'entry-actions';
+                const mp4Button = document.createElement('button');
+                mp4Button.className = 'entry-btn';
+                mp4Button.textContent = 'MP4';
+                mp4Button.onclick = () => downloadEntry(i, entry.url, 'best', mp4Button);
+                const mp3Button = document.createElement('button');
+                mp3Button.className = 'entry-btn';
+                mp3Button.textContent = 'MP3';
+                mp3Button.onclick = () => downloadEntry(i, entry.url, 'audio', mp3Button);
+                entryActions.appendChild(mp4Button);
+                entryActions.appendChild(mp3Button);
+                row.appendChild(entryActions);
                 list.appendChild(row);
             });
 
